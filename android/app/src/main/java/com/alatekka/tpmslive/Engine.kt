@@ -96,6 +96,7 @@ class Engine private constructor(private val app: Context) {
     private var conn: ServiceConnection? = null
     private var runGen = 0
     private var deadGen = 0
+    private var connectedGen = 0
     private var startedAt = 0L
     private var afterStop: (() -> Unit)? = null
     private var asked = false            // طلبنا إذن USB لهذا التوصيل
@@ -207,6 +208,7 @@ class Engine private constructor(private val app: Context) {
             override fun onServiceConnected(name: ComponentName?, b: IBinder?) {
                 h.post {
                     if (gen != runGen) return@post
+                    connectedGen = gen
                     try { b?.linkToDeath({ h.post { onDeath(gen) } }, 0) } catch (_: RemoteException) { onDeath(gen) }
                 }
             }
@@ -218,6 +220,16 @@ class Engine private constructor(private val app: Context) {
         }
         running = true
         pubStatus()
+        // بعض أنظمة الشركات (مثل تابلت Spreadtrum/MTK بأندرويد 12) قد تترك تشغيل عملية :sdr معلّقاً
+        // إلى الأبد إن طُلب والشاشة تنطفئ. إن لم تتصل خلال 10 ثوانٍ: نلغي ونحاول من جديد.
+        h.postDelayed({
+            if (conn === c && runGen == gen && connectedGen != gen) {
+                broadcast("log", "\"لم تبدأ عملية rtl_433 — إعادة المحاولة · sdr process did not start, retrying\"")
+                try { app.unbindService(c) } catch (_: Exception) { }
+                deadGen = gen; runGen++; conn = null; running = false; pubStatus()
+                h.removeCallbacks(startR); h.postDelayed(startR, 1000)
+            }
+        }, 10_000)
     }
 
     /** انتهت عملية rtl_433 (انتهى، انهار، أو أوقفناه). */

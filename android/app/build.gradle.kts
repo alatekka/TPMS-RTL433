@@ -54,6 +54,8 @@ android {
     }
 
     buildTypes {
+        // نفس المفتاح لـ debug (إن وُجد): نسخة الاختبار ونسخة الإصدار تُثبّت إحداهما فوق الأخرى
+        debug { if (hasSigning) signingConfig = signingConfigs.getByName("release") }
         release {
             isMinifyEnabled = false
             signingConfig = if (hasSigning) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
