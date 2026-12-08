@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- دونجلات RTL2832U: VID 0x0BDA (3034)، PID 0x2832 (10290) و 0x2838 (10296) -->
+<resources>
+    <usb-device vendor-id="3034" product-id="10290" />
+    <usb-device vendor-id="3034" product-id="10296" />
+</resources>

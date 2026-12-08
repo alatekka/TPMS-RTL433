@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TPMS Live</string>
+    <string name="channel">Live reception</string>
+    <string name="listening">Listening on %1$s MHz</string>
+    <string name="stopped">Stopped</string>
+    <string name="waiting_usb">Plug in the RTL-SDR dongle</string>
+    <string name="counts">%1$d frames · %2$d unknown</string>
+    <string name="stop">Stop</string>
+</resources>
