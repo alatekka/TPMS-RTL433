@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TPMS Live</title>
+<style>
+:root{--bg:#0b0f14;--pan:#121821;--pan2:#18202b;--ln:#243041;--tx:#e6edf3;--mu:#8b98a8;--ok:#3fb950;--warn:#d29922;--bad:#f85149;--acc:#38bdf8;--acc2:#a78bfa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 system-ui,"Segoe UI",Tahoma,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 16px;background:var(--pan);border-bottom:1px solid var(--ln);position:sticky;top:0;z-index:5}
+h1{font-size:17px;margin:0 0 0 8px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--bad);display:inline-block;margin-left:6px}
+.dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.4}}
+select,button{background:var(--pan2);color:var(--tx);border:1px solid var(--ln);border-radius:6px;padding:5px 8px;font:inherit}
+button{cursor:pointer}button:hover{border-color:var(--acc)}
+label.chk{display:flex;gap:4px;align-items:center;color:var(--mu)}
+.mu{color:var(--mu)}.num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:embed}
+main{padding:14px 16px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr) 380px}
+@media(max-width:1000px){main{grid-template-columns:1fr}}
+.card{background:var(--pan);border:1px solid var(--ln);border-radius:10px;padding:12px}
+.card h2{font-size:14px;margin:0 0 8px;color:var(--mu);font-weight:600;display:flex;justify-content:space-between;gap:8px}
+#scope{width:100%;height:300px;display:block;background:#070a0e;border-radius:6px}
+.meter{display:flex;gap:14px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.bar{flex:1;min-width:160px;height:12px;background:#070a0e;border-radius:6px;overflow:hidden;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--ok),var(--warn),var(--bad));transition:width .3s}
+#sensors{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.sn{background:var(--pan2);border:1px solid var(--ln);border-radius:10px;padding:10px;cursor:pointer;position:relative;border-inline-start:4px solid var(--c)}
+.sn.fresh{animation:flash 1.2s}
+@keyframes flash{0%{box-shadow:0 0 0 2px var(--acc)}100%{box-shadow:none}}
+.sn .id{font-family:ui-monospace,Consolas,monospace;font-size:13px;direction:ltr}
+.sn .p{font-size:28px;font-weight:700}
+.sn .row{display:flex;justify-content:space-between;gap:6px;color:var(--mu);font-size:12.5px}
+.tag{font-size:11px;padding:1px 6px;border-radius:10px;border:1px solid var(--ln);color:var(--mu)}
+.tag.ok{color:var(--ok);border-color:#235e2f}.tag.warn{color:var(--warn);border-color:#5c4513}
+canvas.spark{width:100%;height:34px;display:block;margin-top:4px}
+#feed{max-height:420px;overflow:auto;font-size:12.5px}
+#feed table{width:100%;border-collapse:collapse}
+#feed td,#feed th{padding:4px 6px;border-bottom:1px solid var(--ln);text-align:start;white-space:nowrap}
+#feed tr{cursor:pointer}#feed tr:hover{background:var(--pan2)}
+#feed tr.alt{opacity:.5}
+pre{background:#070a0e;border-radius:6px;padding:8px;overflow:auto;direction:ltr;text-align:left;font-size:12px;margin:6px 0}
+.bytes{display:flex;flex-wrap:wrap;gap:4px;direction:ltr}
+.bytes span{font-family:ui-monospace,Consolas,monospace;background:#070a0e;border:1px solid var(--ln);border-radius:4px;padding:2px 5px;text-align:center}
+.bytes span small{display:block;color:var(--mu);font-size:10px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13px}
+.kv b{color:var(--mu);font-weight:500}
+#log{max-height:140px;overflow:auto;font-size:11.5px;color:var(--mu);direction:ltr;text-align:left;font-family:ui-monospace,Consolas,monospace}
+.empty{color:var(--mu);padding:18px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1><span id="dot" class="dot"></span>مراقب الإطارات الحي — RTL-SDR</h1>
+  <span class="mu" id="dev">…</span>
+  <span style="flex:1"></span>
+  <select id="freq" title="التردد"><option value="433.92M">433.92 MHz</option><option value="434.2M">434.2 MHz</option><option value="433.8M">433.8 MHz</option><option value="315M">315 MHz</option></select>
+  <select id="rate" title="معدل العينات"><option value="1000k">1000k</option><option value="1024k">1024k</option><option value="250k">250k</option></select>
+  <select id="gain" title="الكسب"><option value="auto">كسب تلقائي</option><option>10</option><option>20</option><option>30</option><option>40</option><option>49.6</option></select>
+  <label class="chk"><input type="checkbox" id="all"> كل البروتوكولات (ليس TPMS فقط)</label>
+  <button id="apply">تطبيق</button>
+  <span class="mu">الإطارات: <b class="num" id="cnt">0</b></span>
+</header>
+<main>
+  <section style="display:grid;gap:14px;min-width:0">
+    <div class="card">
+      <h2><span>شاشة البحث الحية — التردد عبر الزمن (آخر دقيقتين)</span><span class="num" id="clock"></span></h2>
+      <canvas id="scope"></canvas>
+      <div class="meter">
+        <span class="mu">الإشارة فوق الضجيج</span><div class="bar"><i id="lvl" style="width:0"></i></div><span class="num" id="lvlTxt">—</span>
+        <span class="mu">الضجيج</span><span class="num" id="noiseTxt">—</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2><span>الحساسات المكتشفة</span><span><label class="chk" style="display:inline-flex"><input type="checkbox" id="showUnv"> إظهار غير المؤكد</label> <span class="mu" id="snCount"></span></span></h2>
+      <div id="sensors"><div class="empty">بانتظار إشارة… الحساسات ترسل كل دقيقة تقريباً والسيارة واقفة، وكل بضع ثوانٍ أثناء الحركة. حرّك السيارة قليلاً أو أنزل ضغط إطار لتسريع الإرسال.</div></div>
+    </div>
+    <div class="card">
+      <h2><span>كل الإطارات المستقبلة (اضغط إطاراً لتفكيكه)</span></h2>
+      <div id="feed"><table><thead><tr><th>الوقت</th><th>البروتوكول</th><th>المعرّف</th><th>الضغط</th><th>الحرارة</th><th>التحقق</th><th>RSSI</th><th>SNR</th><th>التردد</th><th>الكود</th></tr></thead><tbody id="rows"></tbody></table></div>
+    </div>
+  </section>
+  <aside style="display:grid;gap:14px;align-content:start;min-width:0">
+    <div class="card">
+      <h2><span>تفكيك الإطار</span></h2>
+      <div id="insp" class="empty">اختر إطاراً أو حساساً.</div>
+    </div>
+    <div class="card">
+      <h2><span>ما الذي يحدث؟</span></h2>
+      <div class="mu" style="font-size:13px">إشارات TPMS ليست مشفّرة: الحساس يرسل حزمة قصيرة بتعديل FSK على 433.92 MHz، مرمّزة Manchester، فيها المعرّف والضغط والحرارة وحالة البطارية، ثم مجموع تحقق (CRC أو Checksum). rtl_433 يستخرج البتات ويجرب كل مفكك. الإطار <span class="tag ok">مؤكد</span> نجح فيه فحص التحقق، و<span class="tag warn">غير مؤكد</span> مفكك آخر قرأ نفس البتات بلا فحص (غالباً قراءة خاطئة).</div>
+    </div>
+    <div class="card">
+      <h2><span>سجل rtl_433</span></h2>
+      <div id="log"></div>
+    </div>
+  </aside>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const COLORS = ["#38bdf8", "#a78bfa", "#f472b6", "#34d399", "#fbbf24", "#fb923c", "#60a5fa", "#e879f9", "#4ade80", "#f87171"];
+const sensors = new Map(), frames = [], levels = [];
+let selected = null, colorIdx = 0, total = 0;
+
+// قيم موحّدة من أي مفكك
+function kPa(f) {
+  if (f.pressure_kPa != null) return +f.pressure_kPa;
+  if (f.pressure_PSI != null) return f.pressure_PSI * 6.894757;
+  if (f.pressure_bar != null) return f.pressure_bar * 100;
+  return null;
+}
+function tempC(f) { return f.temperature_C != null ? +f.temperature_C : f.temperature_F != null ? (f.temperature_F - 32) * 5 / 9 : null; }
+const fmtP = (k) => k == null ? "—" : `${(k / 100).toFixed(2)} bar`;
+const fmtPsi = (k) => k == null ? "" : `${(k / 6.894757).toFixed(1)} PSI · ${k.toFixed(0)} kPa`;
+const verified = (f) => !!f.mic;
+const tsec = (f) => f._rx || Date.now();  // وقت وصول الإطار للخادم
+const ago = (ms) => { const s = Math.round((Date.now() - ms) / 1000); return s < 60 ? `قبل ${s} ث` : `قبل ${Math.round(s / 60)} د`; };
+
+function addFrame(f, live) {
+  total++;
+  f._t = tsec(f);
+  // نفس الحزمة فكّها أكثر من مفكك: نفس الوقت ونفس التردد
+  f._twins = frames.filter((g) => g.time === f.time && Math.abs(g._t - f._t) < 1500 && g.freq1 === f.freq1);
+  for (const g of f._twins) g._twins.push(f);
+  frames.push(f); if (frames.length > 2000) frames.shift();
+  const altOfVerified = !verified(f) && f._twins.some(verified);
+  f._alt = altOfVerified;
+  if (verified(f)) for (const g of f._twins) if (!verified(g)) { g._alt = true; demote(g); }
+  if (!altOfVerified) upsertSensor(f, live);
+  if (live) { addRow(f); $("#cnt").textContent = total; }
+}
+
+function key(f) { return `${f.model}/${f.id}`; }
+function upsertSensor(f, live) {
+  const k = key(f);
+  let s = sensors.get(k);
+  if (!s) { s = { k, model: f.model, id: f.id, proto: f.protocol, color: COLORS[colorIdx++ % COLORS.length], hist: [], count: 0 }; sensors.set(k, s); }
+  s.count++; s.last = f; s.verified = s.verified || verified(f);
+  s.hist.push({ t: f._t, p: kPa(f), r: f.rssi }); if (s.hist.length > 200) s.hist.shift();
+  f._color = s.color;
+  if (live) renderSensors(k);
+}
+// قراءة غير مؤكدة كانت حساساً وحدها ثم ظهر لها إطار مؤكد: احذف أثرها
+function demote(g) {
+  const s = sensors.get(key(g));
+  if (s && !s.verified) { s.count--; s.hist = s.hist.filter((h) => h.t !== g._t); if (s.count <= 0) sensors.delete(s.k); renderSensors(); }
+  for (const tr of document.querySelectorAll(`tr[data-t="${g._t}"]`)) if (tr.dataset.p === String(g.protocol)) tr.classList.add("alt");
+}
+
+function renderSensors(fresh) {
+  const all = [...sensors.values()], hidden = all.filter((s) => !s.verified).length;
+  const list = all.filter((s) => s.verified || $("#showUnv").checked).sort((a, b) => (b.verified - a.verified) || (b.last._t - a.last._t));
+  $("#snCount").textContent = `${all.length - hidden} مؤكد` + (hidden ? ` · ${hidden} غير مؤكد` : "");
+  if (!list.length) return;
+  $("#sensors").innerHTML = list.map((s) => {
+    const f = s.last, k = kPa(f), t = tempC(f);
+    const batt = f.battery_ok != null ? (f.battery_ok ? "البطارية سليمة" : "⚠ بطارية ضعيفة") : f.battery_V != null ? `${f.battery_V} V` : "";
+    return `<div class="sn ${s.k === fresh ? "fresh" : ""}" style="--c:${s.color}" data-k="${esc(s.k)}">
+      <div class="row"><span class="id">${esc(s.model)} · ${esc(s.id)}</span>${s.verified ? '<span class="tag ok">مؤكد</span>' : '<span class="tag warn">غير مؤكد</span>'}</div>
+      <div class="p num">${fmtP(k)}</div>
+      <div class="row num"><span>${fmtPsi(k)}</span><span>${t == null ? "" : t.toFixed(0) + "°C"}</span></div>
+      <div class="row"><span>${batt}${f.moving ? " · يتحرك" : ""}</span><span>${s.count} إطار · ${ago(f._t)}</span></div>
+      <div class="row num"><span>RSSI ${f.rssi?.toFixed?.(1) ?? "—"} dB · SNR ${f.snr?.toFixed?.(1) ?? "—"}</span><span>${f.freq1 ?? ""} MHz</span></div>
+      <canvas class="spark" data-k="${esc(s.k)}"></canvas></div>`;
+  }).join("");
+  for (const c of document.querySelectorAll("canvas.spark")) spark(c, sensors.get(c.dataset.k));
+}
+
+function spark(c, s) {
+  const w = c.width = c.clientWidth * devicePixelRatio, h = c.height = c.clientHeight * devicePixelRatio, x = c.getContext("2d");
+  const pts = s.hist.filter((p) => p.p != null); if (pts.length < 2) return;
+  const lo = Math.min(...pts.map((p) => p.p)) - 2, hi = Math.max(...pts.map((p) => p.p)) + 2;
+  x.strokeStyle = s.color; x.lineWidth = 2 * devicePixelRatio; x.beginPath();
+  pts.forEach((p, i) => { const px = (i / (pts.length - 1)) * w, py = h - ((p.p - lo) / (hi - lo)) * h; i ? x.lineTo(px, py) : x.moveTo(px, py); });
+  x.stroke();
+}
+
+function addRow(f) {
+  const k = kPa(f), t = tempC(f), d = new Date(f._t);
+  const tr = document.createElement("tr");
+  tr.dataset.t = f._t; tr.dataset.p = f.protocol;
+  if (f._alt) tr.classList.add("alt");
+  tr.innerHTML = `<td class="num">${d.toLocaleTimeString("en-GB")}</td><td><span style="color:${f._color || "var(--mu)"}">●</span> ${esc(f.model)} <span class="mu">#${f.protocol ?? ""}</span></td>
+    <td class="num">${esc(f.id)}</td><td class="num">${fmtP(k)}</td><td class="num">${t == null ? "" : t.toFixed(0) + "°"}</td>
+    <td>${verified(f) ? `<span class="tag ok">${esc(f.mic)}</span>` : '<span class="tag warn">بدون</span>'}</td>
+    <td class="num">${f.rssi?.toFixed?.(1) ?? ""}</td><td class="num">${f.snr?.toFixed?.(1) ?? ""}</td><td class="num">${f.freq1 ?? ""}</td><td class="num">${esc(f.code ?? "")}</td>`;
+  tr.onclick = () => inspect(f);
+  $("#rows").prepend(tr);
+  while ($("#rows").children.length > 300) $("#rows").lastChild.remove();
+}
+
+function bytesOf(hex) { return (String(hex || "").replace(/[^0-9a-f]/gi, "").match(/../g) || []); }
+function inspect(f) {
+  selected = f;
+  const skip = new Set(["_rx", "_t", "_twins", "_alt", "_color"]);
+  const fields = Object.entries(f).filter(([k]) => !skip.has(k));
+  // بعض المفككات لا تُخرج البايتات الخام: خذها من مفكك آخر قرأ نفس الحزمة
+  const raw = f.code || (f._twins.find((g) => g.code) || {}).code;
+  const by = bytesOf(raw);
+  const bits = by.map((b) => parseInt(b, 16).toString(2).padStart(8, "0")).join(" ");
+  const twins = f._twins.filter((g) => g !== f);
+  $("#insp").className = "";
+  $("#insp").innerHTML = `
+    <div class="row" style="display:flex;justify-content:space-between"><b>${esc(f.model)} · <span class="num">${esc(f.id)}</span></b>${verified(f) ? `<span class="tag ok">مؤكد (${esc(f.mic)})</span>` : '<span class="tag warn">غير مؤكد</span>'}</div>
+    <p class="mu" style="margin:6px 0">الضغط ${fmtP(kPa(f))} (${fmtPsi(kPa(f))})${tempC(f) != null ? ` · الحرارة ${tempC(f).toFixed(1)}°C` : ""}</p>
+    ${by.length ? `<b class="mu">بايتات الكود (${by.length})</b><div class="bytes">${by.map((b, i) => `<span>${b.toUpperCase()}<small>${i}</small></span>`).join("")}</div>
+      <b class="mu">البتات</b><pre>${bits}</pre>` : ""}
+    <b class="mu">الحقول المفكوكة</b>
+    <div class="kv">${fields.map(([k, v]) => `<b>${esc(k)}</b><span class="num">${esc(typeof v === "object" ? JSON.stringify(v) : v)}</span>`).join("")}</div>
+    ${twins.length ? `<p class="mu" style="margin-top:8px">نفس الحزمة قرأها أيضاً: ${twins.map((g) => `${esc(g.model)} ${verified(g) ? "(مؤكد)" : "(بدون تحقق)"}`).join("، ")}</p>` : ""}
+    <b class="mu">JSON الخام</b><pre>${esc(JSON.stringify(Object.fromEntries(fields), null, 1))}</pre>`;
+}
+$("#showUnv").onchange = () => renderSensors();
+$("#sensors").addEventListener("click", (e) => { const c = e.target.closest(".sn"); if (c) inspect(sensors.get(c.dataset.k).last); });
+
+// شاشة البحث: محور أفقي = الزمن، رأسي = تردد الحزمة، والخلفية = مستوى الإشارة كل ثانية
+const scope = $("#scope"), WIN = 120000;
+// الإشارة فوق أرضية الضجيج: 0 = ضجيج فقط، 1 = 15 dB فوقه أو أكثر
+const above = (l) => Math.max(0, Math.min(1, (l.level - l.noise) / 15));
+function draw() {
+  const w = scope.width = scope.clientWidth * devicePixelRatio, h = scope.height = scope.clientHeight * devicePixelRatio, x = scope.getContext("2d"), dp = devicePixelRatio;
+  const now = Date.now();
+  $("#clock").textContent = new Date().toLocaleTimeString("en-GB");
+  const recent = frames.filter((f) => now - f._t < WIN && f.freq1);
+  const cf = parseFloat(($("#freq").value || "433.92").replace("M", ""));
+  let lo = cf - 0.25, hi = cf + 0.25;
+  for (const f of recent) { lo = Math.min(lo, f.freq1 - 0.02); hi = Math.max(hi, f.freq1 + 0.02); }
+  const X = (t) => w - ((now - t) / WIN) * w, Y = (fr) => h - 18 * dp - ((fr - lo) / (hi - lo)) * (h - 30 * dp);
+  // مستوى الإشارة كأعمدة خافتة
+  for (const l of levels) { if (now - l.t > WIN) continue; const a = above(l); x.fillStyle = `rgba(56,189,248,${0.05 + a * 0.35})`; x.fillRect(X(l.t) - (w / 120) / 2, h * (1 - a), w / 120, h * a); }
+  // شبكة
+  x.strokeStyle = "#1c2633"; x.fillStyle = "#5b6b7e"; x.font = `${11 * dp}px system-ui`; x.lineWidth = 1;
+  for (let s = 0; s <= 120; s += 15) { const px = X(now - s * 1000); x.beginPath(); x.moveTo(px, 0); x.lineTo(px, h - 14 * dp); x.stroke(); x.fillText(s ? `-${s}s` : "الآن", px - 14 * dp, h - 3 * dp); }
+  const step = (hi - lo) > 0.6 ? 0.1 : 0.05;
+  for (let fr = Math.ceil(lo / step) * step; fr <= hi; fr += step) { const py = Y(fr); x.beginPath(); x.moveTo(0, py); x.lineTo(w, py); x.stroke(); x.fillText(fr.toFixed(2), 4 * dp, py - 2 * dp); }
+  x.strokeStyle = "#2b5a75"; x.setLineDash([4 * dp, 4 * dp]); x.beginPath(); x.moveTo(0, Y(cf)); x.lineTo(w, Y(cf)); x.stroke(); x.setLineDash([]);
+  // الحزم
+  for (const f of recent) {
+    const px = X(f._t), py = Y(f.freq1), r = (f._alt ? 3 : 4 + Math.min(6, Math.max(0, (f.snr || 0)))) * dp;
+    x.globalAlpha = f._alt ? 0.35 : Math.max(0.3, 1 - (now - f._t) / WIN);
+    x.fillStyle = f._color || "#8b98a8"; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill();
+    if (!f._alt && now - f._t < 2500) { x.strokeStyle = f._color; x.lineWidth = 2 * dp; x.beginPath(); x.arc(px, py, r + (now - f._t) / 80 * dp, 0, 7); x.stroke(); }
+    if (!f._alt) { x.globalAlpha = 0.9; x.fillStyle = "#c9d4e0"; x.fillText(`${f.id}`, px + r + 3 * dp, py + 4 * dp); }
+    x.globalAlpha = 1;
+  }
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+setInterval(() => renderSensors(), 5000);
+
+// البث الحي من الخادم
+const es = new EventSource("/events");
+es.addEventListener("history", (e) => { for (const f of JSON.parse(e.data)) addFrame(f, false); for (const f of frames.slice(-300)) addRow(f); $("#cnt").textContent = total; renderSensors(); });
+es.addEventListener("frame", (e) => addFrame(JSON.parse(e.data), true));
+es.addEventListener("level", (e) => {
+  const l = JSON.parse(e.data); levels.push(l); if (levels.length > 300) levels.shift();
+  $("#lvl").style.width = (above(l) * 100) + "%";
+  $("#lvlTxt").textContent = `+${Math.max(0, l.level - l.noise).toFixed(1)} dB`; $("#noiseTxt").textContent = `${l.noise.toFixed(1)} dB`;
+});
+es.addEventListener("status", (e) => {
+  const s = JSON.parse(e.data);
+  $("#dot").className = "dot" + (s.running ? " on" : "");
+  $("#dev").textContent = s.error ? s.error : `${s.device || "RTL-SDR"}${s.tuner ? " · " + s.tuner : ""}${s.running ? " · يستمع" : " · متوقف"}`;
+  if (s.cfg) { $("#freq").value = s.cfg.freq; $("#rate").value = s.cfg.rate; $("#gain").value = s.cfg.gain; $("#all").checked = s.cfg.all; }
+});
+es.addEventListener("log", (e) => { const d = document.createElement("div"); d.textContent = new Date().toLocaleTimeString("en-GB") + "  " + JSON.parse(e.data); $("#log").prepend(d); while ($("#log").children.length > 100) $("#log").lastChild.remove(); });
+es.onerror = () => { $("#dot").className = "dot"; $("#dev").textContent = "انقطع الاتصال بالخادم…"; };
+$("#apply").onclick = () => fetch("/config", { method: "POST", body: JSON.stringify({ freq: $("#freq").value, rate: $("#rate").value, gain: $("#gain").value, all: $("#all").checked }) });
+</script>
+</body>
+</html>

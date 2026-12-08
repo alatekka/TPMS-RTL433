@@ -2,3 +2,5 @@
 *.bak
 __pycache__/
 *.log
+tools/rtl_433/
+tools/tpms-live/logs/
