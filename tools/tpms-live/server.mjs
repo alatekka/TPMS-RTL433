@@ -157,6 +157,14 @@ function matchPacket(f) {
 }
 setInterval(readPulses, 300);
 
+// التردد الحالي: rtl_433 لا يطبع عند التنقل، فنحسبه من جدول المسح (يبدأ بأول تردد عند التشغيل)
+setInterval(() => {
+  if (!status.running) return;
+  const freqs = cfg.scan.length > 1 ? cfg.scan : [cfg.freq];
+  const f = freqs[Math.floor((Date.now() - startedAt) / 1000 / cfg.hop) % freqs.length].replace("M", "");
+  if (f !== status.tuned) { status.tuned = f; pubStatus(); }
+}, 1000);
+
 // ===== تشغيل rtl_433 =====
 function start() {
   if (!existsSync(EXE)) { status.error = "rtl_433 غير موجود: " + EXE; pubStatus(); return; }
