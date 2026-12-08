@@ -116,7 +116,10 @@ class Updater(private val act: Activity, private val emit: (String) -> Unit) {
             // نتيجة التثبيت: أندرويد يطلب موافقة المستخدم (STATUS_PENDING_USER_ACTION)
             val r = object : BroadcastReceiver() {
                 override fun onReceive(c: Context, i: Intent) {
-                    when (val st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, -999)) {
+                    val st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, -999)
+                    // النتيجة النهائية (نجاح أو فشل): لم نعد نحتاج المستقبِل
+                    if (st != PackageInstaller.STATUS_PENDING_USER_ACTION) try { c.unregisterReceiver(this) } catch (_: Exception) { }
+                    when (st) {
                         PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                             @Suppress("DEPRECATION") val confirm = i.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
                             confirm?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)?.let { act.startActivity(it) }

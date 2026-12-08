@@ -52,7 +52,8 @@
 | `examples/TPMS_V3_Receiver/` | النسخة 3: وحدة الراديو (CC1101 فقط) |
 | `examples/TPMS_V3_CYD_Display/` | النسخة 3: وحدة الشاشة اللمسية والواي فاي |
 | `docs/` | الأدلة: البناء، وكل جهاز، وإضافة جهاز جديد |
-| `tools/` | سكربتات البناء والرفع والمنفذ التسلسلي والتحليل |
+| `tools/` | سكربتات البناء والرفع والمنفذ التسلسلي والتحليل، وأداة `tpms-live` للتحليل الحي بدونجل RTL-SDR |
+| `android/` | تطبيق أندرويد «مراقب الإطارات»: الهاتف + دونجل RTL-SDR عبر USB OTG، المشغّلات مضمّنة |
 | `.github/workflows/` | بناء تلقائي لكل النسخ مع كل تغيير |
 
 ## البدء السريع
@@ -68,6 +69,9 @@ tools/build.sh dev COM5
 ```
 
 التفاصيل في [docs/BUILD.md](docs/BUILD.md). ولإضافة جهاز جديد، راجع [docs/ADDING_A_DEVICE.md](docs/ADDING_A_DEVICE.md).
+
+## تطبيق أندرويد
+هاتف أندرويد مع دونجل RTL-SDR (RTL2832U) عبر كابل USB OTG يصبح محللاً حياً لحساسات الإطارات، بنفس ميزات `tools/tpms-live`. مشغّلات libusb وlibrtlsdr ومكتبة rtl_433 مضمّنة في التطبيق: لا تطبيق مشغّل منفصل ولا root. نزّل `tpms-live.apk` من [الإصدارات](https://github.com/alatekka/TPMS-RTL433/releases)، والتطبيق يتحقق من التحديثات بنفسه. التفاصيل في [android/README.md](android/README.md).
 
 ## المصادر والترخيص
 - **مبني على:** [rtl_433_ESP](https://github.com/NorthernMan54/rtl_433_ESP) من NorthernMan54، و[rtl_433](https://github.com/merbanan/rtl_433) من merbanan ومساهميه.
@@ -91,6 +95,8 @@ tools/build.sh dev COM5
 - **Self-learning (DEV):** finds the car's sensors, detects a swapped tire or sensor, learns each tire's normal pressure.
 - **Tire-technician mode:** reads the nearest sensor and judges it, with a printable report and CSV export.
 - **Three builds:** **R3** (ESP32-S3 + ST7789), **DEV** (ESP32 + FRAM + DS3231) and **V3** (ESP32 radio unit + CYD ESP32-2432S028 touch display with a WiFi web page).
+
+**Android app** (`android/`): a phone plus an RTL-SDR dongle over USB OTG becomes a live TPMS analyzer; libusb, librtlsdr and rtl_433 are built into the APK, so no driver app and no root. Get `tpms-live.apk` from [Releases](https://github.com/alatekka/TPMS-RTL433/releases); see [android/README.md](android/README.md).
 
 Build everything with `tools/build.sh all` — see [docs/BUILD.md](docs/BUILD.md) (the guides are in Arabic).
 
