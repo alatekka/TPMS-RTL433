@@ -59,7 +59,7 @@ target_include_directories(rtlsdr PUBLIC ${RTL}/include)
 target_compile_definitions(rtlsdr PRIVATE rtlsdr_STATIC)
 target_compile_options(rtlsdr PRIVATE -w)
 set_source_files_properties(${RTL}/src/librtlsdr.c PROPERTIES COMPILE_DEFINITIONS
-  "libusb_init=tpms_libusb_init;libusb_open=tpms_libusb_open;libusb_close=tpms_libusb_close;libusb_exit=tpms_libusb_exit")
+  "libusb_init=tpms_libusb_init;libusb_get_device_list=tpms_libusb_get_device_list;libusb_open=tpms_libusb_open;libusb_close=tpms_libusb_close;libusb_exit=tpms_libusb_exit")
 target_link_libraries(rtlsdr PUBLIC usb1)
 
 # ===== rtl_433 (GPL-2.0+) — كل المفككات كما هي، و main() تُستدعى داخل العملية =====

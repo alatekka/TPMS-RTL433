@@ -4,9 +4,10 @@
 // التطبيق يأخذ إذن الجهاز من UsbManager ويفتحه (UsbDeviceConnection) ثم يمرر رقم الملف
 // في متغير البيئة RTLSDR_ANDROID_FD قبل تشغيل rtl_433.
 //
-// librtlsdr مبنية بدون أي تعديل، لكن نداءاتها libusb_init/open/close/exit تُوجَّه إلى هنا
+// librtlsdr مبنية بدون أي تعديل، لكن نداءاتها libusb_init/get_device_list/open/close/exit تُوجَّه إلى هنا
 // (بتعريفات -D في CMakeLists.txt):
-//   init  : سياق libusb بلا تعداد، ثم libusb_wrap_sys_device(fd) فيظهر الدونجل في قائمة الأجهزة
+//   init  : سياق libusb بلا تعداد، ثم libusb_wrap_sys_device(fd)
+//   list  : قائمة الأجهزة = الدونجل المغلّف وحده
 //   open  : للجهاز المغلّف نعيد المقبض الجاهز بدل فتح مسار /dev
 //   close : لا نغلق المقبض المغلّف (يُغلق مع exit)، و libusb لا يغلق الـ fd لأنه ليس ملكه
 //   exit  : نغلق المقبض المغلّف ثم السياق
@@ -49,6 +50,26 @@ int tpms_libusb_init(libusb_context **ctx)
     pthread_mutex_unlock(&mu);
     if (h) libusb_close(h);   // لا مكان (لن يحدث عملياً)
     return 0;
+}
+
+// libusb لا يضع الجهاز المغلّف في قائمة الأجهزة (linux_usbfs.c: "do not add it to the managed
+// device list")، و librtlsdr تبحث عن الدونجل في هذه القائمة. فنعيد قائمة فيها الجهاز المغلّف وحده،
+// بنفس شكل قائمة libusb: مصفوفة تنتهي بـ NULL ولكل جهاز مرجع، يحررها libusb_free_device_list(list, 1).
+ssize_t tpms_libusb_get_device_list(libusb_context *ctx, libusb_device ***list)
+{
+    libusb_device *dev = NULL;
+    pthread_mutex_lock(&mu);
+    for (int i = 0; i < SLOTS; i++)
+        if (slots[i].ctx == ctx && slots[i].h) { dev = libusb_get_device(slots[i].h); break; }
+    pthread_mutex_unlock(&mu);
+    if (!dev)
+        return android_fd() < 0 ? libusb_get_device_list(ctx, list) : (*list = calloc(1, sizeof **list)) ? 0 : LIBUSB_ERROR_NO_MEM;
+    libusb_device **l = calloc(2, sizeof *l);
+    if (!l)
+        return LIBUSB_ERROR_NO_MEM;
+    l[0] = libusb_ref_device(dev);
+    *list = l;
+    return 1;
 }
 
 int tpms_libusb_open(libusb_device *dev, libusb_device_handle **out)

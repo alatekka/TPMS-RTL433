@@ -196,7 +196,9 @@ class Engine private constructor(private val app: Context) {
             return
         }
         usb = "ok"; error = ""; startedAt = System.currentTimeMillis()
-        runDir.mkdirs(); outFile.delete(); pulseFile.delete()
+        runDir.mkdirs(); pulseFile.delete()
+        // مخرجات التشغيل السابق تبقى في out.prev.txt لتشخيص سبب توقفه
+        File(runDir, "out.prev.txt").let { it.delete(); outFile.renameTo(it) }
         outTail.reset(); pulseTail.reset(); pkt = null
         val gen = ++runGen
         val a = args() + (if (test != null) listOf("-r", test.path) else emptyList())
@@ -237,6 +239,9 @@ class Engine private constructor(private val app: Context) {
         if (gen != runGen || deadGen == gen) return
         deadGen = gen
         outTail.poll(); pulseTail.poll()        // آخر الأسطر قبل الموت
+        try {   // لسجل النظام (adb logcat -s TPMS): آخر ما كتبه rtl_433 غير JSON
+            outFile.readLines().filter { !it.startsWith("{") }.takeLast(12).forEach { android.util.Log.i("TPMS", it) }
+        } catch (_: Exception) { }
         conn?.let { try { app.unbindService(it) } catch (_: Exception) { } }
         conn = null; running = false
         pubStatus()
