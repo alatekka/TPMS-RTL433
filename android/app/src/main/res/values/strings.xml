@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">مراقب الإطارات</string>
+    <string name="channel">الاستقبال الحي</string>
+    <string name="listening">يستمع على %1$s MHz</string>
+    <string name="stopped">متوقف</string>
+    <string name="waiting_usb">وصّل دونجل RTL-SDR</string>
+    <string name="counts">%1$d إطار · %2$d مجهولة</string>
+    <string name="stop">إيقاف</string>
+</resources>
