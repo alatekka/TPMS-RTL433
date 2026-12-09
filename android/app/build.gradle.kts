@@ -24,7 +24,7 @@ android {
     defaultConfig {
         applicationId = "com.alatekka.tpmslive"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = (System.getenv("TPMS_VERSION_CODE") ?: "1").toInt()
         versionName = System.getenv("TPMS_VERSION_NAME") ?: "1.0.0"
 
@@ -36,6 +36,15 @@ android {
             }
         }
     }
+
+    // نسختان: github (تحدّث نفسها من GitHub Releases) و play (لـ Google Play: بلا تحديث ذاتي،
+    // فسياسة المتجر تمنع تثبيت التحديثات من خارجه، وبلا إذن تثبيت الحزم)
+    flavorDimensions += "store"
+    productFlavors {
+        create("github") { dimension = "store"; buildConfigField("boolean", "SELF_UPDATE", "true") }
+        create("play") { dimension = "store"; buildConfigField("boolean", "SELF_UPDATE", "false") }
+    }
+    buildFeatures { buildConfig = true }
 
     externalNativeBuild {
         cmake {
@@ -70,7 +79,7 @@ android {
     packaging { jniLibs { useLegacyPackaging = false } }
 }
 
-// اسم ثابت للملف الناتج: tpms-live-<debug|release>.apk
+// اسم ثابت للملف الناتج: tpms-live-<github|play>-<debug|release>.apk و .aab
 base.archivesName.set("tpms-live")
 
 dependencies {

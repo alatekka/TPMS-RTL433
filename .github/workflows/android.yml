@@ -65,16 +65,18 @@ jobs:
         run: |
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then v="${GITHUB_REF_NAME#android-}"; export TPMS_VERSION_NAME="${v#v}"; fi
           chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug assembleRelease
+          # github: APK يحدّث نفسه من GitHub Releases. play: حزمة AAB لرفعها إلى Google Play
+          ./gradlew --no-daemon assembleGithubDebug assembleGithubRelease bundlePlayRelease
           mkdir -p ../apk
-          cp app/build/outputs/apk/release/tpms-live-release.apk ../apk/tpms-live.apk
-          cp app/build/outputs/apk/debug/tpms-live-debug.apk ../apk/tpms-live-debug.apk
+          cp app/build/outputs/apk/github/release/tpms-live-github-release.apk ../apk/tpms-live.apk
+          cp app/build/outputs/apk/github/debug/tpms-live-github-debug.apk ../apk/tpms-live-debug.apk
+          cp app/build/outputs/bundle/playRelease/tpms-live-play-release.aab ../apk/tpms-live-play.aab
           ls -l ../apk
 
       - uses: actions/upload-artifact@v7
         with:
           name: tpms-live-apk
-          path: apk/*.apk
+          path: apk/*
 
       # v*: الإصدار يُنشئه build.yml بعد بناء البرنامج الثابت، فننتظره ثم نضيف الـ APK إليه
       - name: Attach to release

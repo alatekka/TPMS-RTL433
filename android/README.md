@@ -42,9 +42,13 @@ MainActivity (WebView: assets/index.html)  ──Android.request/subscribe──
 يحتاج Android SDK و NDK 28.2.13676358 و CMake 3.22.1 و JDK 17+.
 ```
 cd android
-./gradlew assembleDebug        # app/build/outputs/apk/debug/tpms-live-debug.apk
-./gradlew assembleRelease      # app/build/outputs/apk/release/tpms-live-release.apk
+./gradlew assembleGithubDebug     # app/build/outputs/apk/github/debug/tpms-live-github-debug.apk
+./gradlew assembleGithubRelease   # app/build/outputs/apk/github/release/tpms-live-github-release.apk
+./gradlew bundlePlayRelease       # app/build/outputs/bundle/playRelease/tpms-live-play-release.aab
 ```
+نسختان بنفس الكود: **github** تحدّث نفسها من GitHub Releases، و **play** لـ Google Play بلا تحديث ذاتي ولا
+إذن `REQUEST_INSTALL_PACKAGES` (سياسة المتجر). إذن `INTERNET` موجود في الاثنتين لأن rtl_433 (mongoose)
+ينقل العينات داخلياً عبر مقبس محلي، وبدونه لا تصل أي عينات ("Input device start failed").
 المصادر (libusb 1.0.29، rtl-sdr 2.0.2، rtl_433 25.12) تُنزّل عند أول بناء إلى `android/third_party`
 ويُتحقق منها بـ SHA-256.
 
@@ -62,6 +66,7 @@ keyPassword=...
 ## الإصدار
 `.github/workflows/android.yml` يبني عند كل تغيير في `android/`. وسم `v1.2.3` (مع البرنامج الثابت) أو
 `android-v1.2.3` يرفق `tpms-live.apk` بالإصدار، ورقم الإصدار في التطبيق يؤخذ من الوسم.
+حزمة Google Play (`tpms-live-play.aab`) في ملفات البناء (Artifacts) لكل تشغيل، ورقم versionCode = رقم التشغيل.
 
 ## اختبار بدون دونجل (نسخة debug فقط)
 ضع ملف عينات IQ في `files/test/` باسم فيه التردد ومعدل العينات، مثل `test_433.92M_1000k.cu8`، فيقرأه

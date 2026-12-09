@@ -136,9 +136,14 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun version(): String = updater.current()
 
+        /** هل تحدّث هذه النسخة نفسها من GitHub؟ (لا في نسخة Google Play) */
+        @JavascriptInterface
+        fun selfUpdate(): Boolean = BuildConfig.SELF_UPDATE
+
         /** التحقق من تحديث على GitHub (silent: لا حدث إلا إن وُجد إصدار أحدث). يومياً مرة تلقائياً. */
         @JavascriptInterface
         fun checkUpdate(silent: Boolean) {
+            if (!BuildConfig.SELF_UPDATE) return
             val p = getSharedPreferences("tpms", MODE_PRIVATE)
             if (silent && System.currentTimeMillis() - p.getLong("updCheck", 0) < 24 * 3600_000L) return
             p.edit().putLong("updCheck", System.currentTimeMillis()).apply()
@@ -146,7 +151,7 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
-        fun installUpdate() = runOnUiThread { updater.install() }
+        fun installUpdate() { if (BuildConfig.SELF_UPDATE) runOnUiThread { updater.install() } }
 
         /** طباعة التقرير أو حفظه PDF. */
         @JavascriptInterface

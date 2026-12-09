@@ -668,7 +668,8 @@ es.addEventListener("update", (e) => {
   else if (u.state === "error") info.innerHTML = `<span style="color:var(--bad)">تعذّر التحديث: ${esc(u.error)}</span>`;
 });
 document.addEventListener("click", (e) => { if (e.target.closest("[data-upd]")) Android.installUpdate(); });
-setTimeout(() => Android.checkUpdate(true), 3000);
+if (Android.selfUpdate()) setTimeout(() => Android.checkUpdate(true), 3000);
+else { $("#updCheck").style.display = "none"; $("#updInfo").textContent = "التحديثات عبر Google Play · Updates via Google Play"; }
 $("#reportShare").onclick =() => download(`tpms-report-${stamp()}.html`, reportHTML(), "text/html");
 </script>
 </body>

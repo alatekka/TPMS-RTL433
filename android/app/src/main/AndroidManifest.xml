@@ -10,9 +10,10 @@
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- التحديث عبر GitHub Releases -->
+    <!-- مطلوب حتى بلا اتصال خارجي: rtl_433 (mongoose) ينقل البيانات من خيط القراءة إلى الحلقة الرئيسية
+         عبر مقبس محلي (socketpair على 127.0.0.1)، وبدون هذا الإذن يُرفض إنشاء المقبس فلا تصل أي عينات -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- التحديث عبر GitHub Releases -->
 
     <application
         android:allowBackup="false"
